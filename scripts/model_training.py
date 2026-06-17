@@ -1,6 +1,9 @@
 # %%
-from sklearn.linear_model import Ridge
-from sklearn.linear_model import Lasso
+from sklearn.metrics import root_mean_squared_error
+from sklearn.metrics import mean_squared_error
+from sklearn.metrics import r2_score
+from sklearn.linear_model import RidgeCV
+from sklearn.linear_model import LassoCV
 from sklearn.linear_model import LinearRegression
 from sklearn.model_selection import train_test_split
 from sklearn.compose import ColumnTransformer
@@ -38,19 +41,66 @@ def preprocessing_data(dataframe: pd.DataFrame,cat_features: list, num_features:
 
     return dataFrame_trans
 
+def ridge_model_training(X_train,y_train,number_vars=100):
+    l2_vars = np.logspace(0,3,num=number_vars)
+
+    ridge_cv = RidgeCV(alphas=l2_vars,cv=5)
+    ridge_cv.fit(X_train,y_train)
+
+    return ridge_cv
+
+def lasso_model_training(X_train,y_train,number_vars=100):
+    l2_vars = np.logspace(0,3,num=number_vars)
+
+    lasso_cv = LassoCV(alphas=l2_vars,cv=5)
+    lasso_cv.fit(X_train,y_train)
+    lasso_cv
+
+    return lasso_cv
+
+def evaluate_model(X_test, y_test, model,model_name):
+
+    y_pred = model.predict(X_test)
+    r2 = r2_score(y_test,y_pred)
+    mse = mean_squared_error(y_test,y_pred)
+    rmse = root_mean_squared_error(y_test,y_pred)
+
+    metrics = {
+        'model_name':model_name,
+        'alpha_selected': model.alpha_, 
+        'r2_score': r2,
+        'mean_squared_error':mse,
+        'root_mean_squared_error':rmse
+    }
+
+    return metrics
 
 # %%
 var_to_replace = {
     'No':0,
     'Yes':1
 }
-data = preprocessind_data(df, var_to_replace)
+data = dummie_and_dropna(df, var_to_replace)
 
 # %%
 data.info()
 # %%
-cat_features = data.select_dtypes(include='object').columns
-num_features = data.select_dtypes(exclude='object').columns
+y = data['Price']
+X = data.drop('Price',axis=1)
+cat_features = X.select_dtypes(include='object').columns
+num_features = X.select_dtypes(exclude='object').columns
 
-data_trans = preprocessing_data(data,cat_features,num_features,2)
-type(data_trans)
+
+# %%
+X_transformed = preprocessing_data(X,cat_features,num_features,2)
+X_transformed
+X_train, X_test, y_train, y_teste = train_test_split(X_transformed,y,test_size=0.3,random_state=42)
+
+model_lasso = lasso_model_training_evaluante(X_transformed,y)
+
+# %%
+model_ridge = ridge_model_training(X_transformed,y)
+# %%
+
+evaluate_model(X_test,y_teste,model_lasso,'lasso')
+# %%
